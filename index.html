@@ -84,30 +84,21 @@
       <canvas id="activeCanvas"></canvas>
     </div>
   </div>
+  <div style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#111827;color:#ffffff;padding:8px 12px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,0.35);display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;max-width:95vw;">
+    <button id="openPdfBtn" type="button">Import PDF</button>
+    <button id="layeredPenBtn" type="button">Pen</button>
+    <button id="layeredEraserBtn" type="button">Eraser</button>
+    <input id="layeredColorInput" type="color" value="#1d4ed8" title="Pen color" />
+    <input id="layeredSizeInput" type="range" min="1" max="24" value="4" title="Stroke size" />
+    <button id="layeredUndoBtn" type="button">Undo</button>
+    <button id="saveProjectBtn" type="button">Save Editable (.cnotes.json)</button>
+    <button id="loadProjectBtn" type="button">Open Editable</button>
+    <button id="exportLayeredPdfBtn" type="button">Export Layered PDF</button>
+  </div>
+  <input id="pdfFileInput" type="file" accept="application/pdf" hidden />
+  <input id="projectFileInput" type="file" accept=".json,.cnotes.json,application/json" hidden />
+  <div id="layeredPagesRoot" style="position:fixed;inset:0;z-index:9990;overflow-y:auto;background:#e5e7eb;padding:16px 12px 92px;display:none;"></div>
   <script src="./app.js"></script>
-  <div style="text-align:center;margin:12px 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-  <button id="openPdfBtn" type="button">Import PDF</button>
-  <button id="saveProjectBtn" type="button">Save Editable (.cnotes.json)</button>
-  <button id="loadProjectBtn" type="button">Open Editable</button>
-  <button id="exportLayeredPdfBtn" type="button">Export Layered PDF</button>
-</div>
-<input id="pdfFileInput" type="file" accept="application/pdf" hidden />
-<input id="projectFileInput" type="file" accept=".json,.cnotes.json,application/json" hidden />
-<div id="layeredPagesRoot">
-<div style="text-align:center;margin:12px 0;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;">
-  <button id="openPdfBtn" type="button">Import PDF</button>
-  <button id="layeredPenBtn" type="button">Pen</button>
-  <button id="layeredEraserBtn" type="button">Eraser</button>
-  <input id="layeredColorInput" type="color" value="#1d4ed8" title="Pen color" />
-  <input id="layeredSizeInput" type="range" min="1" max="24" value="4" title="Stroke size" />
-  <button id="layeredUndoBtn" type="button">Undo</button>
-  <button id="saveProjectBtn" type="button">Save Editable (.cnotes.json)</button>
-  <button id="loadProjectBtn" type="button">Open Editable</button>
-  <button id="exportLayeredPdfBtn" type="button">Export Layered PDF</button>
-</div>
-<input id="pdfFileInput" type="file" accept="application/pdf" hidden />
-<input id="projectFileInput" type="file" accept=".json,.cnotes.json,application/json" hidden />
-<div id="layeredPagesRoot"></div>
-
 </body>
 </html>
+ 
