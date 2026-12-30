@@ -1169,11 +1169,14 @@ document.getElementById("layeredUndoBtn")?.addEventListener("click", () => {
 });
 
   let pdfjsPromise = null;
-  const loadPdfJs = () => {
+   const loadPdfJs = () => {
     if (!pdfjsPromise) {
-      pdfjsPromise = import(`${PDFJS_BASE}/pdf.mjs`)
+      pdfjsPromise = import("./pdf.mjs")
         .then((lib) => {
-          lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
+          lib.GlobalWorkerOptions.workerSrc = new URL(
+            "./pdf.worker.min.mjs",
+            window.location.href
+          ).href;
           return lib;
         })
         .catch((err) => {
