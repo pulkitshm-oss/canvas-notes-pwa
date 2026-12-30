@@ -1142,7 +1142,7 @@ document.getElementById("pdfBtn").onclick = () => {
   }
   printDataUrls(pageUrls);
   };
-
+(() => {
   const root = document.getElementById("layeredPagesRoot");
 const openPdfBtn = document.getElementById("openPdfBtn");
 const pdfFileInput = document.getElementById("pdfFileInput");
