@@ -974,7 +974,7 @@ window.addEventListener("resize", resizeCanvases);
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js");
 }
-document.getElementById("pdfBtn").onclick = () => {
+document.getElementById("pdfBtn").onclick = () => {   if (!items.length) {     window.alert("Nothing on the canvas to export yet.");     return;   }.onclick = () => {
   if (!items.length) {
     window.alert("Nothing on the canvas to export yet.");
     return;
@@ -1099,6 +1099,11 @@ document.getElementById("addPageBtn").onclick = () => {
 };
 
 document.getElementById("pdfBtn").onclick = () => {
+  if (!items.length) {
+    window.alert("Nothing on the canvas to export yet.");
+    return;
+  }
+
   const scale = 2;
   const pageUrls = new Array();
 
@@ -1135,26 +1140,7 @@ document.getElementById("pdfBtn").onclick = () => {
     window.alert("No pages to export.");
     return;
   }
-  const win = window.open("", "_blank");
-  if (!win) {
-    window.alert("Allow pop-ups for this app once to save as PDF.");
-    return;
-  }
-  win.document.open();
-  win.document.write(
-    "<!doctype html><html><head><meta charset=\"utf-8\"><title>canvas-notes-a4</title>" +
-    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>" +
-    "</head><body></body></html>"
-  );
-  win.document.close();
-
-  let done = 0;
-  const finishOne = () => {
-    done += 1;
-    if (done === pageUrls.length) {
-      win.focus();
-      win.print();
-    }
+  printDataUrls(pageUrls);
   };
 
   pageUrls.forEach((url) => {
@@ -1168,13 +1154,13 @@ document.getElementById("pdfBtn").onclick = () => {
 
 (() => {
   const root = document.getElementById("layeredPagesRoot");
-  const openPdfBtn = document.getElementById("openPdfBtn");
-  const pdfFileInput = document.getElementById("pdfFileInput");
-  const saveProjectBtn = document.getElementById("saveProjectBtn");
-  const loadProjectBtn = document.getElementById("loadProjectBtn");
-  const projectFileInput = document.getElementById("projectFileInput");
-  const exportBtn = document.getElementById("exportLayeredPdfBtn");
-    if (!root || !pdfFileInput) return;
+const openPdfBtn = document.getElementById("openPdfBtn");
+const pdfFileInput = document.getElementById("pdfFileInput");
+const saveProjectBtn = document.getElementById("saveProjectBtn");
+const loadProjectBtn = document.getElementById("loadProjectBtn");
+const projectFileInput = document.getElementById("projectFileInput");
+const exportBtn = document.getElementById("exportLayeredPdfBtn");
+if (!root || !pdfFileInput) return;
 
   const PAGE_W = 1240;
   const PDFJS_VERSION = "4.8.69";
