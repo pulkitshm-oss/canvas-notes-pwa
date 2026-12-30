@@ -1,4 +1,4 @@
-const CACHE = "canvas-notes-v10";
+const CACHE = "canvas-notes-v11";
 const ASSETS = [
   "./",
   "./index.html",
