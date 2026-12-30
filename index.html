@@ -70,8 +70,6 @@
         <option value="2" selected>2× Normal</option>
         <option value="3">3× Crisp</option>
       </select>
-
-      </select>
       <select id="dockSelect" title="Toolbar position">
         <option value="dock-top">Top</option>
         <option value="dock-bottom">Bottom</option>
@@ -82,15 +80,23 @@
       <button id="pasteBtn">Paste</button>
       <button id="undoBtn">Undo</button>
       <button id="redoBtn">Redo</button>
-      <button id="clearBtn">Clear</button>
-      <button id="pdfBtn">Export PDF</button>
       <button id="addPageBtn">+ Page</button>
+      <button id="pdfBtn">Export PDF</button>
+      <button id="clearBtn">Clear</button>
     </div>
     <div id="stage">
       <canvas id="baseCanvas"></canvas>
       <canvas id="activeCanvas"></canvas>
     </div>
   </div>
-  <script src="./app.js"></script>
+  <script>
+    window.addEventListener("error", function (e) {
+      window.alert("Error on line " + e.lineno + ": " + e.message);
+    });
+    window.addEventListener("unhandledrejection", function (e) {
+      window.alert("Async error: " + (e.reason && e.reason.message ? e.reason.message : e.reason));
+    });
+  </script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>
