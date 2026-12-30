@@ -1132,7 +1132,7 @@ document.getElementById("pdfBtn").onclick = () => {
   const loadProjectBtn = document.getElementById("loadProjectBtn");
   const projectFileInput = document.getElementById("projectFileInput");
   const exportBtn = document.getElementById("exportLayeredPdfBtn");
-  if (!root || !openPdfBtn || !pdfFileInput) return;
+    if (!root || !pdfFileInput) return;
 
   const PAGE_W = 1240;
   const PDFJS_VERSION = "4.8.69";
