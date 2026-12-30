@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#1f2328" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Canvas Notes</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; color: #1f2328; background: #fff; }
+    #app { display: flex; width: 100%; height: 100%; }
+    #app.dock-top { flex-direction: column; }
+    #app.dock-bottom { flex-direction: column-reverse; }
+    #app.dock-left { flex-direction: row; }
+    #app.dock-right { flex-direction: row-reverse; }
+    #toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      padding: 6px 8px; background: #f6f8fa; border: 1px solid #d0d7de;
+      z-index: 10; font-size: 12px;
+    }
+    #app.dock-left #toolbar, #app.dock-right #toolbar {
+      flex-direction: column; align-items: stretch; width: 128px; overflow-y: auto; flex-wrap: nowrap;
+    }
+    #toolbar button, #toolbar select, #toolbar label {
+      font: inherit; padding: 5px 7px; border: 1px solid #d0d7de; border-radius: 6px;
+      background: #fff; color: #1f2328; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    #toolbar button.active { background: #0969da; color: #fff; border-color: #0969da; }
+    #sizeInput { width: 54px; padding: 0; }
+    #colorInput { width: 24px; height: 22px; padding: 0; border: none; background: none; }
+    #stage { position: relative; flex: 1; overflow: hidden; touch-action: none; background: #fff; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+    #focusBtn {
+      position: fixed; top: 8px; right: 8px; z-index: 20;
+      padding: 5px 9px; font-size: 12px; border: 1px solid #d0d7de; border-radius: 6px;
+      background: rgba(255, 255, 255, 0.92); cursor: pointer;
+    }
+    #app.focus #toolbar { display: none; }
+  </style>
+</head>
+<body>
+  <button id="focusBtn" title="Toggle focus mode">Focus</button>
+  <div id="app" class="dock-top">
+    <div id="toolbar">
+      <button class="tool active" data-tool="pen">Pen</button>
+      <button class="tool" data-tool="highlighter">Highlight</button>
+      <button class="tool" data-tool="line">Line</button>
+      <button class="tool" data-tool="rect">Rect</button>
+      <button class="tool" data-tool="circle">Circle</button>
+      <button class="tool" data-tool="eraser">Eraser</button>
+      <button class="tool" data-tool="pan">Pan</button>
+      <button class="tool" data-tool="select">Select</button>
+      <button class="tool" data-tool="text">Text</button>
+      <button id="imgBtn">Image</button>
+      <input id="imgInput" type="file" accept="image/*" hidden />
+      <button id="tableBtn">Table</button>
+      <button id="dashBtn">Dash: Off</button>
+      <button id="autoShapeBtn" class="active">AutoShape</button>
+      <label>W <input id="sizeInput" type="range" min="1" max="24" value="3" /></label>
+      <input id="colorInput" type="color" value="#1f2328" title="Color" />
+      <select id="bgSelect" title="Background">
+        <option value="dotted">Dotted</option>
+        <option value="plain">Plain</option>
+        <option value="lined">Lined</option>
+        <option value="grid">Grid</option>
+      </select>
+      <select id="dockSelect" title="Toolbar position">
+        <option value="dock-top">Top</option>
+        <option value="dock-bottom">Bottom</option>
+        <option value="dock-left">Left</option>
+        <option value="dock-right">Right</option>
+      </select>
+      <button id="copyBtn">Copy</button>
+      <button id="pasteBtn">Paste</button>
+      <button id="undoBtn">Undo</button>
+      <button id="redoBtn">Redo</button>
+      <button id="clearBtn">Clear</button>
+    </div>
+    <div id="stage">
+      <canvas id="baseCanvas"></canvas>
+      <canvas id="activeCanvas"></canvas>
+    </div>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
