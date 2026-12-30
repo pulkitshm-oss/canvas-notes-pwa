@@ -1288,7 +1288,7 @@ document.getElementById("layeredUndoBtn")?.addEventListener("click", () => {
     });
   };
 
-  openPdfBtn.addEventListener("click", () => {
+  openPdfBtn?.addEventListener("click", () => {
     pdfFileInput.value = "";
     pdfFileInput.click();
   });
