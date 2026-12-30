@@ -1056,21 +1056,48 @@ document.getElementById("addPageBtn").onclick = () => {
   saveState();
   scheduleRender();
 };
-
-document.getElementById("pdfBtn").onclick = () => {
-  const scale = 2;
+document.getElementById("pdfBtn").onclick = async () => {
+  const scaleEl = document.getElementById("pdfScaleSelect");
+  const scale = scaleEl ? Number(scaleEl.value) || 2 : 2;
+  const step = 28;
   const pageUrls = new Array();
 
   for (let p = 0; p < pageCount; p++) {
     const py = p * (A4_H + PAGE_GAP);
     const pageBox = { minX: 0, minY: py, maxX: A4_W, maxY: py + A4_H };
     const off = document.createElement("canvas");
-    off.width = A4_W * scale;
-    off.height = A4_H * scale;
+    off.width = Math.round(A4_W * scale);
+    off.height = Math.round(A4_H * scale);
     const octx = off.getContext("2d");
     octx.scale(scale, scale);
+
     octx.fillStyle = "#ffffff";
     octx.fillRect(0, 0, A4_W, A4_H);
+
+    if (bg === "dotted") {
+      octx.fillStyle = "#c9d1d9";
+      for (let x = step; x < A4_W; x += step) {
+        for (let y = step; y < A4_H; y += step) {
+          octx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+        }
+      }
+    } else if (bg === "lined" || bg === "grid") {
+      octx.strokeStyle = "#d8dee4";
+      octx.lineWidth = 1;
+      octx.beginPath();
+      for (let y = step; y < A4_H; y += step) {
+        octx.moveTo(0, y);
+        octx.lineTo(A4_W, y);
+      }
+      if (bg === "grid") {
+        for (let x = step; x < A4_W; x += step) {
+          octx.moveTo(x, 0);
+          octx.lineTo(x, A4_H);
+        }
+      }
+      octx.stroke();
+    }
+
     octx.save();
     octx.beginPath();
     octx.rect(0, 0, A4_W, A4_H);
@@ -1091,25 +1118,38 @@ document.getElementById("pdfBtn").onclick = () => {
     pageUrls.push(off.toDataURL("image/png"));
   }
 
-  const win = window.open("", "_blank");
-  if (!win) {
-    window.alert("Allow pop-ups for this app once to save as PDF.");
-    return;
-  }
-  win.document.write(
-    "<!doctype html><title>canvas-notes-a4</title>" +
-    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>"
+  const oldFrame = document.getElementById("printFrame");
+  if (oldFrame) oldFrame.remove();
+
+  const frame = document.createElement("iframe");
+  frame.id = "printFrame";
+  frame.style.position = "fixed";
+  frame.style.right = "0";
+  frame.style.bottom = "0";
+  frame.style.width = "0";
+  frame.style.height = "0";
+  frame.style.border = "0";
+  document.body.appendChild(frame);
+
+  const fdoc = frame.contentDocument || frame.contentWindow.document;
+  fdoc.open();
+  fdoc.write(
+    "<!doctype html><html><head><title>canvas-notes-a4</title>" +
+    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>" +
+    "</head><body></body></html>"
   );
-  let loaded = 0;
-  pageUrls.forEach((url) => {
-    const img = win.document.createElement("img");
-    img.onload = () => {
-      loaded += 1;
-      if (loaded === pageUrls.length) win.print();
-    };
+  fdoc.close();
+
+  for (const url of pageUrls) {
+    const img = fdoc.createElement("img");
     img.src = url;
-    win.document.body.appendChild(img);
-  });
-  win.document.close();
+    fdoc.body.appendChild(img);
+    if (img.decode) {
+      await img.decode().catch(() => {});
+    }
+  }
+
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
 };
 
