@@ -85,5 +85,15 @@
     </div>
   </div>
   <script src="./app.js"></script>
+  <div style="text-align:center;margin:12px 0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+  <button id="openPdfBtn" type="button">Import PDF</button>
+  <button id="saveProjectBtn" type="button">Save Editable (.cnotes.json)</button>
+  <button id="loadProjectBtn" type="button">Open Editable</button>
+  <button id="exportLayeredPdfBtn" type="button">Export Layered PDF</button>
+</div>
+<input id="pdfFileInput" type="file" accept="application/pdf" hidden />
+<input id="projectFileInput" type="file" accept=".json,.cnotes.json,application/json" hidden />
+<div id="layeredPagesRoot"></div>
+
 </body>
 </html>
