@@ -1424,5 +1424,16 @@ document.getElementById("layeredUndoBtn")?.addEventListener("click", () => {
     win.print();
   });
 })();
+(() => {
+  const toggleBtn = document.getElementById("pdfMenuToggleBtn");
+  const panel = document.getElementById("pdfMenuPanel");
+  if (!toggleBtn || !panel) return;
+
+  toggleBtn.addEventListener("click", () => {
+    const isHidden = panel.style.display === "none";
+    panel.style.display = isHidden ? "flex" : "none";
+    toggleBtn.setAttribute("aria-expanded", String(isHidden));
+  });
+})();
 
 
