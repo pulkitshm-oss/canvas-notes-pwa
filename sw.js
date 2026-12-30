@@ -1,4 +1,4 @@
-const CACHE = "canvas-notes-v9";
+const CACHE = "canvas-notes-v8";
 const ASSETS = Array.of("./", "./index.html", "./app.js", "./manifest.json", "./icon.svg");
 
 self.addEventListener("install", (event) => {
