@@ -983,4 +983,133 @@ document.getElementById("pdfBtn").onclick = () => {
   imgEl.onload = () => win.print();
   imgEl.src = dataUrl;
 };
+const A4_W = 794;
+const A4_H = 1123;
+const PAGE_GAP = 32;
+let pageCount = 1;
+
+drawBackground = function (ctx, vw, vh) {
+  ctx.fillStyle = "#e6ebf1";
+  ctx.fillRect(0, 0, vw, vh);
+
+  ctx.save();
+  ctx.translate(cam.x, cam.y);
+  ctx.scale(cam.z, cam.z);
+
+  const step = 28;
+  for (let p = 0; p < pageCount; p++) {
+    const py = p * (A4_H + PAGE_GAP);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, py, A4_W, A4_H);
+    ctx.strokeStyle = "#adb5bd";
+    ctx.lineWidth = 1.5 / cam.z;
+    ctx.strokeRect(0, py, A4_W, A4_H);
+
+    if (bg === "dotted") {
+      ctx.fillStyle = "#c9d1d9";
+      const r = Math.max(1.2, 1.5 / Math.sqrt(cam.z));
+      for (let x = step; x < A4_W; x += step) {
+        for (let y = py + step; y < py + A4_H; y += step) {
+          ctx.fillRect(x - r / 2, y - r / 2, r, r);
+        }
+      }
+    } else if (bg === "lined" || bg === "grid") {
+      ctx.strokeStyle = "#e6ebf1";
+      ctx.lineWidth = 1 / cam.z;
+      ctx.beginPath();
+      for (let y = py + step; y < py + A4_H; y += step) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(A4_W, y);
+      }
+      if (bg === "grid") {
+        for (let x = step; x < A4_W; x += step) {
+          ctx.moveTo(x, py);
+          ctx.lineTo(x, py + A4_H);
+        }
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+};
+
+const origSaveState = saveState;
+saveState = function () {
+  dbPut(STORE_STATE, "doc", { items, bg, dock, cam, pageCount }).catch(() => {});
+};
+
+dbGet(STORE_STATE, "doc").then((saved) => {
+  if (saved && saved.pageCount && saved.pageCount > 1) {
+    pageCount = saved.pageCount;
+    baseDirty = true;
+    scheduleRender();
+  }
+}).catch(() => {});
+
+document.getElementById("addPageBtn").onclick = () => {
+  pageCount += 1;
+  const targetY = (pageCount - 1) * (A4_H + PAGE_GAP);
+  cam.x = Math.max(16, (stage.clientWidth - A4_W * cam.z) / 2);
+  cam.y = 20 - targetY * cam.z;
+  baseDirty = true;
+  activeDirty = true;
+  saveState();
+  scheduleRender();
+};
+
+document.getElementById("pdfBtn").onclick = () => {
+  const scale = 2;
+  const pageUrls = new Array();
+
+  for (let p = 0; p < pageCount; p++) {
+    const py = p * (A4_H + PAGE_GAP);
+    const pageBox = { minX: 0, minY: py, maxX: A4_W, maxY: py + A4_H };
+    const off = document.createElement("canvas");
+    off.width = A4_W * scale;
+    off.height = A4_H * scale;
+    const octx = off.getContext("2d");
+    octx.scale(scale, scale);
+    octx.fillStyle = "#ffffff";
+    octx.fillRect(0, 0, A4_W, A4_H);
+    octx.save();
+    octx.beginPath();
+    octx.rect(0, 0, A4_W, A4_H);
+    octx.clip();
+    octx.translate(0, -py);
+
+    for (const it of items) {
+      if (it.type === "highlight" && boxesOverlap(it.bbox || computeBBox(it), pageBox)) {
+        drawItem(octx, it);
+      }
+    }
+    for (const it of items) {
+      if (it.type !== "highlight" && boxesOverlap(it.bbox || computeBBox(it), pageBox)) {
+        drawItem(octx, it);
+      }
+    }
+    octx.restore();
+    pageUrls.push(off.toDataURL("image/png"));
+  }
+
+  const win = window.open("", "_blank");
+  if (!win) {
+    window.alert("Allow pop-ups for this app once to save as PDF.");
+    return;
+  }
+  win.document.write(
+    "<!doctype html><title>canvas-notes-a4</title>" +
+    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>"
+  );
+  let loaded = 0;
+  pageUrls.forEach((url) => {
+    const img = win.document.createElement("img");
+    img.onload = () => {
+      loaded += 1;
+      if (loaded === pageUrls.length) win.print();
+    };
+    img.src = url;
+    win.document.body.appendChild(img);
+  });
+  win.document.close();
+};
 
