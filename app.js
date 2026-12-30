@@ -1089,25 +1089,38 @@ document.getElementById("pdfBtn").onclick = () => {
     octx.restore();
     pageUrls.push(off.toDataURL("image/png"));
   }
-
+  if (!pageUrls || pageUrls.length === 0) {
+    window.alert("No pages to export.");
+    return;
+  }
   const win = window.open("", "_blank");
   if (!win) {
     window.alert("Allow pop-ups for this app once to save as PDF.");
     return;
   }
+  win.document.open();
   win.document.write(
-    "<!doctype html><title>canvas-notes-a4</title>" +
-    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>"
+    "<!doctype html><html><head><meta charset=\"utf-8\"><title>canvas-notes-a4</title>" +
+    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>" +
+    "</head><body></body></html>"
   );
-  let loaded = 0;
+  win.document.close();
+
+  let done = 0;
+  const finishOne = () => {
+    done += 1;
+    if (done === pageUrls.length) {
+      win.focus();
+      win.print();
+    }
+  };
+
   pageUrls.forEach((url) => {
     const img = win.document.createElement("img");
-    img.onload = () => {
-      loaded += 1;
-      if (loaded === pageUrls.length) win.print();
-    };
+    img.onload = finishOne;
+    img.onerror = finishOne;
     img.src = url;
     win.document.body.appendChild(img);
   });
-  win.document.close();
-};
+
+  
