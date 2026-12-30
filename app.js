@@ -1123,4 +1123,303 @@ document.getElementById("pdfBtn").onclick = () => {
     win.document.body.appendChild(img);
   });
 };
-  
+
+(() => {
+  const root = document.getElementById("layeredPagesRoot");
+  const openPdfBtn = document.getElementById("openPdfBtn");
+  const pdfFileInput = document.getElementById("pdfFileInput");
+  const saveProjectBtn = document.getElementById("saveProjectBtn");
+  const loadProjectBtn = document.getElementById("loadProjectBtn");
+  const projectFileInput = document.getElementById("projectFileInput");
+  const exportBtn = document.getElementById("exportLayeredPdfBtn");
+  if (!root || !openPdfBtn || !pdfFileInput) return;
+
+  const PAGE_W = 1240;
+  const PDFJS_VERSION = "4.8.69";
+  const PDFJS_BASE = `https://jsdelivr.net{PDFJS_VERSION}/build`;
+
+  const state = {
+    pages: [],
+    tool: { color: "#1d4ed8", size: 4, eraser: false },
+  };
+let lastEditedPageIndex = -1;
+
+document.getElementById("layeredPenBtn")?.addEventListener("click", () => {
+  state.tool.eraser = false;
+});
+
+document.getElementById("layeredEraserBtn")?.addEventListener("click", () => {
+  state.tool.eraser = true;
+});
+
+document.getElementById("layeredColorInput")?.addEventListener("input", (e) => {
+  state.tool.color = e.target.value;
+  state.tool.eraser = false;
+});
+
+document.getElementById("layeredSizeInput")?.addEventListener("input", (e) => {
+  state.tool.size = Number(e.target.value) || 4;
+});
+
+document.getElementById("layeredUndoBtn")?.addEventListener("click", () => {
+  const page = state.pages[lastEditedPageIndex];
+  if (!page || !page.strokes.length) return;
+  page.strokes.pop();
+  renderAllPages();
+});
+
+  let pdfjsPromise = null;
+  const loadPdfJs = () => {
+    if (!pdfjsPromise) {
+      pdfjsPromise = import(`${PDFJS_BASE}/pdf.mjs`)
+        .then((lib) => {
+          lib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.mjs`;
+          return lib;
+        })
+        .catch((err) => {
+          pdfjsPromise = null;
+          throw err;
+        });
+    }
+    return pdfjsPromise;
+  };
+
+  const redrawInk = (canvas, strokes) => {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    for (const s of strokes) {
+      if (!s.points || s.points.length === 0) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = s.eraser ? "destination-out" : "source-over";
+      if (s.points.length === 1) {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.points[0].x, s.points[0].y, s.size / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.size;
+        ctx.beginPath();
+        ctx.moveTo(s.points[0].x, s.points[0].y);
+        for (let i = 1; i < s.points.length; i += 1) {
+          ctx.lineTo(s.points[i].x, s.points[i].y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  };
+
+  const renderAllPages = () => {
+    root.innerHTML = "";
+    state.pages.forEach((page) => {
+      const wrap = document.createElement("div");
+      wrap.style.position = "relative";
+      wrap.style.width = "100%";
+      wrap.style.maxWidth = "794px";
+      wrap.style.aspectRatio = `${page.width} / ${page.height}`;
+      wrap.style.margin = "12px auto";
+      wrap.style.background = "#ffffff";
+      wrap.style.boxShadow = "0 2px 10px rgba(0,0,0,0.18)";
+
+      if (page.bgDataUrl) {
+        const bg = document.createElement("img");
+        bg.src = page.bgDataUrl;
+        bg.alt = "PDF page layer";
+        bg.style.position = "absolute";
+        bg.style.inset = "0";
+        bg.style.width = "100%";
+        bg.style.height = "100%";
+        bg.style.pointerEvents = "none";
+        wrap.appendChild(bg);
+      }
+
+      const ink = document.createElement("canvas");
+      ink.width = page.width;
+      ink.height = page.height;
+      ink.style.position = "absolute";
+      ink.style.inset = "0";
+      ink.style.width = "100%";
+      ink.style.height = "100%";
+      ink.style.touchAction = "none";
+      redrawInk(ink, page.strokes);
+
+      let activeStroke = null;
+      const getPos = (e) => {
+        const r = ink.getBoundingClientRect();
+        return {
+          x: ((e.clientX - r.left) / r.width) * ink.width,
+          y: ((e.clientY - r.top) / r.height) * ink.height,
+        };
+      };
+
+      ink.addEventListener("pointerdown", (e) => {
+        ink.setPointerCapture(e.pointerId);
+        activeStroke = {
+          color: state.tool.color,
+          size: e.shiftKey || state.tool.eraser ? 22 : state.tool.size,
+          eraser: e.shiftKey || state.tool.eraser,
+          points: [getPos(e)],
+        };
+        page.strokes.push(activeStroke);
+        redrawInk(ink, page.strokes);
+      });
+
+      ink.addEventListener("pointermove", (e) => {
+        if (!activeStroke) return;
+        activeStroke.points.push(getPos(e));
+        redrawInk(ink, page.strokes);
+      });
+
+      const endStroke = () => {
+        activeStroke = null;
+      };
+      ink.addEventListener("pointerup", endStroke);
+      ink.addEventListener("pointercancel", endStroke);
+
+      wrap.appendChild(ink);
+      root.appendChild(wrap);
+    });
+  };
+
+  openPdfBtn.addEventListener("click", () => {
+    pdfFileInput.value = "";
+    pdfFileInput.click();
+  });
+
+  pdfFileInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const pdfjsLib = await loadPdfJs();
+      const data = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const imported = [];
+
+      for (let p = 1; p <= pdf.numPages; p += 1) {
+        const page = await pdf.getPage(p);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: PAGE_W / base.width });
+        const off = document.createElement("canvas");
+        off.width = Math.round(viewport.width);
+        off.height = Math.round(viewport.height);
+        await page.render({ canvasContext: off.getContext("2d"), viewport }).promise;
+        imported.push({
+          width: off.width,
+          height: off.height,
+          bgDataUrl: off.toDataURL("image/png"),
+          strokes: [],
+        });
+      }
+
+      state.pages = imported;
+      renderAllPages();
+    } catch (err) {
+      console.error("Multi-page PDF import failed:", err);
+      window.alert("Could not import this PDF.");
+    }
+  });
+
+  saveProjectBtn?.addEventListener("click", () => {
+    if (!state.pages.length) {
+      window.alert("Import a PDF first.");
+      return;
+    }
+    const payload = JSON.stringify({
+      format: "canvas-notes-layered",
+      version: 1,
+      pages: state.pages,
+    });
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "annotated-notes.cnotes.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  loadProjectBtn?.addEventListener("click", () => {
+    projectFileInput.value = "";
+    projectFileInput.click();
+  });
+
+  projectFileInput?.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (!Array.isArray(parsed.pages)) throw new Error("Invalid file format");
+      state.pages = parsed.pages.map((p) => ({
+        width: Number(p.width) || PAGE_W,
+        height: Number(p.height) || 1754,
+        bgDataUrl: p.bgDataUrl || "",
+        strokes: Array.isArray(p.strokes) ? p.strokes : [],
+      }));
+      renderAllPages();
+    } catch (err) {
+      console.error("Failed to open editable file:", err);
+      window.alert("Invalid .cnotes.json file.");
+    }
+  });
+
+  exportBtn?.addEventListener("click", async () => {
+    if (!state.pages.length) {
+      window.alert("No layered pages to export.");
+      return;
+    }
+    const win = window.open("", "_blank");
+    if (!win) {
+      window.alert("Allow pop-ups for this app once to save as PDF.");
+      return;
+    }
+    win.document.open();
+    win.document.write(
+      "<!doctype html><html><head><meta charset=\"utf-8\"><title>canvas-notes-a4</title>" +
+      "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>" +
+      "</head><body></body></html>"
+    );
+    win.document.close();
+
+    for (const page of state.pages) {
+      const flat = document.createElement("canvas");
+      flat.width = page.width;
+      flat.height = page.height;
+      const ctx = flat.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, flat.width, flat.height);
+
+      if (page.bgDataUrl) {
+        const bgImg = new Image();
+        await new Promise((resolve) => {
+          bgImg.onload = resolve;
+          bgImg.onerror = resolve;
+          bgImg.src = page.bgDataUrl;
+        });
+        ctx.drawImage(bgImg, 0, 0, flat.width, flat.height);
+      }
+
+      const inkLayer = document.createElement("canvas");
+      inkLayer.width = page.width;
+      inkLayer.height = page.height;
+      redrawInk(inkLayer, page.strokes);
+      ctx.drawImage(inkLayer, 0, 0);
+
+      const outImg = win.document.createElement("img");
+      await new Promise((resolve) => {
+        outImg.onload = resolve;
+        outImg.onerror = resolve;
+        outImg.src = flat.toDataURL("image/png");
+        win.document.body.appendChild(outImg);
+      });
+    }
+
+    win.focus();
+    win.print();
+  });
+})();
+
+
