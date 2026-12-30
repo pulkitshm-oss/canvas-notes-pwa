@@ -1143,15 +1143,6 @@ document.getElementById("pdfBtn").onclick = () => {
   printDataUrls(pageUrls);
   };
 
-  pageUrls.forEach((url) => {
-    const img = win.document.createElement("img");
-    img.onload = finishOne;
-    img.onerror = finishOne;
-    img.src = url;
-    win.document.body.appendChild(img);
-  });
-
-(() => {
   const root = document.getElementById("layeredPagesRoot");
 const openPdfBtn = document.getElementById("openPdfBtn");
 const pdfFileInput = document.getElementById("pdfFileInput");
