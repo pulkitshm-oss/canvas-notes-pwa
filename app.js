@@ -974,7 +974,7 @@ window.addEventListener("resize", resizeCanvases);
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js");
 }
-document.getElementById("pdfBtn").onclick = () => {   if (!items.length) {     window.alert("Nothing on the canvas to export yet.");     return;   }.onclick = () => {
+document.getElementById("pdfBtn").onclick = () => {
   if (!items.length) {
     window.alert("Nothing on the canvas to export yet.");
     return;
