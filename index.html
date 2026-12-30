@@ -115,7 +115,15 @@
     style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;"
   />
   <input id="projectFileInput" type="file" accept=".json,.cnotes.json,application/json" hidden />
-  <div id="layeredPagesRoot" style="position:fixed;inset:0;z-index:9990;overflow-y:auto;background:#e5e7eb;padding:16px 12px 92px;display:none;"></div>
+ <style>
+  #layeredPagesRoot {
+    display: none;
+  }
+  #layeredPagesRoot:not(:empty) {
+    display: block !important;
+  }
+</style>
+<div id="layeredPagesRoot" style="position:fixed;inset:0;z-index:9990;overflow-y:auto;background:#e5e7eb;padding:16px 12px 92px;"></div>
   <script src="./app.js?v=6"></script>
 </body>
 </html>
