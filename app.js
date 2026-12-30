@@ -1122,5 +1122,5 @@ document.getElementById("pdfBtn").onclick = () => {
     img.src = url;
     win.document.body.appendChild(img);
   });
-
+};
   
