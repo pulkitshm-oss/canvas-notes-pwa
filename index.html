@@ -84,21 +84,38 @@
       <canvas id="activeCanvas"></canvas>
     </div>
   </div>
-  <div style="position:fixed;bottom:12px;right:12px;z-index:10000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
-  <div id="pdfMenuPanel" style="display:none;background:#111827;color:#ffffff;padding:8px 12px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,0.35);gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;max-width:92vw;">
-    <button id="openPdfBtn" type="button">Import PDF</button>
-    <button id="layeredPenBtn" type="button">Pen</button>
-    <button id="layeredEraserBtn" type="button">Eraser</button>
-    <input id="layeredColorInput" type="color" value="#1d4ed8" title="Pen color" />
-    <input id="layeredSizeInput" type="range" min="1" max="24" value="4" title="Stroke size" />
-    <button id="layeredUndoBtn" type="button">Undo</button>
-    <button id="saveProjectBtn" type="button">Save Editable (.cnotes.json)</button>
-    <button id="loadProjectBtn" type="button">Open Editable</button>
-    <button id="exportLayeredPdfBtn" type="button">Export Layered PDF</button>
+    <div style="position:fixed;bottom:12px;right:12px;z-index:10000;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+    <div id="pdfMenuPanel" style="display:none;background:#111827;color:#ffffff;padding:8px 12px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,0.35);gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;max-width:92vw;">
+      <label
+        id="openPdfLabel"
+        for="pdfFileInput"
+        style="display:inline-block;background:#e5e7eb;color:#111827;padding:4px 10px;border-radius:4px;cursor:pointer;font:inherit;user-select:none;"
+      >Import PDF</label>
+      <button id="layeredPenBtn" type="button">Pen</button>
+      <button id="layeredEraserBtn" type="button">Eraser</button>
+      <input id="layeredColorInput" type="color" value="#1d4ed8" title="Pen color" />
+      <input id="layeredSizeInput" type="range" min="1" max="24" value="4" title="Stroke size" />
+      <button id="layeredUndoBtn" type="button">Undo</button>
+      <button id="saveProjectBtn" type="button">Save Editable (.cnotes.json)</button>
+      <button id="loadProjectBtn" type="button">Open Editable</button>
+      <button id="exportLayeredPdfBtn" type="button">Export Layered PDF</button>
+    </div>
+    <button
+      id="pdfMenuToggleBtn"
+      type="button"
+      aria-expanded="false"
+      onclick="const p=document.getElementById('pdfMenuPanel');const open=p.style.display==='none';p.style.display=open?'flex':'none';this.setAttribute('aria-expanded',String(open));"
+      style="background:#111827;color:#ffffff;border:none;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;"
+    >PDF Menu</button>
   </div>
-  <button id="pdfMenuToggleBtn" type="button" aria-expanded="false" style="background:#111827;color:#ffffff;border:none;padding:8px 14px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;">PDF Menu</button>
-</div>
-  <script src="./app.js"></script>
+  <input
+    id="pdfFileInput"
+    type="file"
+    accept="application/pdf,.pdf"
+    style="position:fixed;left:-9999px;width:1px;height:1px;opacity:0;"
+  />
+  <input id="projectFileInput" type="file" accept=".json,.cnotes.json,application/json" hidden />
+  <div id="layeredPagesRoot" style="position:fixed;inset:0;z-index:9990;overflow-y:auto;background:#e5e7eb;padding:16px 12px 92px;display:none;"></div>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
- 
