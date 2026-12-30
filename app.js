@@ -843,213 +843,82 @@ document.getElementById("tableBtn").onclick = () => {
   scheduleRender();
 };
 
-document.getElementById("copyBtn").onclick = () => {
-  if (!selection || !selection.ids.length) return;
-  clipboard = items.filter((i) => selection.ids.includes(i.id)).map(clone);
-};
-document.getElementById("pasteBtn").onclick = () => {
-  if (!clipboard || !clipboard.length) return;
-  const copies = clipboard.map((orig) => {
-    const c = clone(orig);
-    c.id = uid();
-    moveItem(c, 24 / cam.z, 24 / cam.z);
-    return c;
-  });
-  items.push(...copies);
-  pushUndo({ kind: "add", items: copies });
-  baseDirty = true;
-  saveState();
-  scheduleRender();
-};
+function buildPdfFromJpegs(pages) {
+  const enc = new TextEncoder();
+  const chunks = new Array();
+  const offsets = new Array();
+  let pos = 0;
 
-function applyUndoEntry(entry, reverse) {
-  if (entry.kind === "add") {
-    if (reverse) {
-      const ids = new Set(entry.items.map((i) => i.id));
-      items = items.filter((i) => !ids.has(i.id));
-    } else {
-      items.push(...entry.items.map(clone));
-    }
-  } else if (entry.kind === "remove") {
-    if (reverse) {
-      items.push(...entry.items.map(clone));
-    } else {
-      const ids = new Set(entry.items.map((i) => i.id));
-      items = items.filter((i) => !ids.has(i.id));
-    }
-  } else if (entry.kind === "replace") {
-    const src = reverse ? entry.before : entry.after;
-    src.forEach((snap) => {
-      const idx = items.findIndex((i) => i.id === snap.id);
-      if (idx >= 0) items.splice(idx, 1, clone(snap));
-    });
+  function pushBytes(u8) {
+    chunks.push(u8);
+    pos += u8.length;
   }
-  baseDirty = true;
-  activeDirty = true;
-  saveState();
-  scheduleRender();
+  function pushStr(s) {
+    pushBytes(enc.encode(s));
+  }
+
+  pushStr("%PDF-1.4\n");
+
+  const pageIds = new Array();
+  let nextId = 3;
+  for (let i = 0; i < pages.length; i++) {
+    const imgId = nextId++;
+    const contentId = nextId++;
+    const pageId = nextId++;
+    pageIds.push({ imgId, contentId, pageId });
+  }
+
+  function startObj(id) {
+    offsets.splice(id, 0, pos);
+    pushStr(`${id} 0 obj\n`);
+  }
+
+  startObj(1);
+  pushStr("<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+  const kids = pageIds.map((p) => `${p.pageId} 0 R`).join(" ");
+  startObj(2);
+  pushStr(`<< /Type /Pages /Kids [ ${kids} ] /Count ${pages.length} >>\nendobj\n`);
+
+  for (let i = 0; i < pages.length; i++) {
+    const pg = pages.at(i);
+    const ids = pageIds.at(i);
+
+    startObj(ids.imgId);
+    pushStr(
+      `<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} ` +
+      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`
+    );
+    pushBytes(pg.bytes);
+    pushStr("\nendstream\nendobj\n");
+
+    const drawCmd = "q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n";
+    startObj(ids.contentId);
+    pushStr(`<< /Length ${drawCmd.length} >>\nstream\n${drawCmd}endstream\nendobj\n`);
+
+    startObj(ids.pageId);
+    pushStr(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] ` +
+      `/Resources << /XObject << /Im0 ${ids.imgId} 0 R >> >> /Contents ${ids.contentId} 0 R >>\nendobj\n`
+    );
+  }
+
+  const xrefPos = pos;
+  const totalObjs = nextId;
+  pushStr(`xref\n0 ${totalObjs}\n0000000000 65535 f \n`);
+  for (let id = 1; id < totalObjs; id++) {
+    const off = String(offsets.at(id) || 0).padStart(10, "0");
+    pushStr(`${off} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+  return new Blob(chunks, { type: "application/pdf" });
 }
 
-document.getElementById("undoBtn").onclick = () => {
-  const e = undoStack.pop();
-  if (!e) return;
-  redoStack.push(e);
-  applyUndoEntry(e, true);
-};
-document.getElementById("redoBtn").onclick = () => {
-  const e = redoStack.pop();
-  if (!e) return;
-  undoStack.push(e);
-  applyUndoEntry(e, false);
-};
-document.getElementById("clearBtn").onclick = () => {
-  if (!items.length || !window.confirm("Clear entire canvas?")) return;
-  pushUndo({ kind: "remove", items: items.map(clone) });
-  items = new Array();
-  selection = null;
-  baseDirty = true;
-  activeDirty = true;
-  saveState();
-  scheduleRender();
-};
-
-window.addEventListener("resize", resizeCanvases);
-
-(async () => {
-  const saved = await dbGet(STORE_STATE, "doc").catch(() => null);
-  if (saved) {
-    items = saved.items || new Array();
-    bg = saved.bg || "dotted";
-    dock = saved.dock || "dock-top";
-    cam = saved.cam || { x: 0, y: 0, z: 1 };
-    document.getElementById("bgSelect").value = bg;
-    document.getElementById("dockSelect").value = dock;
-    appEl.classList.remove("dock-top", "dock-bottom", "dock-left", "dock-right");
-    appEl.classList.add(dock);
-  }
-  resizeCanvases();
-})();
-
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
-}
-document.getElementById("pdfBtn").onclick = () => {
-  if (!items.length) {
-    window.alert("Nothing on the canvas to export yet.");
-    return;
-  }
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const it of items) {
-    const bb = it.bbox || computeBBox(it);
-    if (bb.minX < minX) minX = bb.minX;
-    if (bb.minY < minY) minY = bb.minY;
-    if (bb.maxX > maxX) maxX = bb.maxX;
-    if (bb.maxY > maxY) maxY = bb.maxY;
-  }
-  const pad = 28;
-  const w = Math.max(100, Math.ceil(maxX - minX + pad * 2));
-  const h = Math.max(100, Math.ceil(maxY - minY + pad * 2));
-  const scale = Math.min(2, 2400 / Math.max(w, h));
-
-  const off = document.createElement("canvas");
-  off.width = Math.round(w * scale);
-  off.height = Math.round(h * scale);
-  const octx = off.getContext("2d");
-  octx.scale(scale, scale);
-  octx.fillStyle = "#ffffff";
-  octx.fillRect(0, 0, w, h);
-  octx.translate(-minX + pad, -minY + pad);
-
-  for (const it of items) {
-    if (it.type === "highlight") drawItem(octx, it);
-  }
-  for (const it of items) {
-    if (it.type !== "highlight") drawItem(octx, it);
-  }
-
-  const dataUrl = off.toDataURL("image/png");
-  const win = window.open("", "_blank");
-  if (!win) {
-    window.alert("Allow pop-ups for this app once to save as PDF.");
-    return;
-  }
-  win.document.write(
-    "<!doctype html><title>canvas-note</title>" +
-    "<style>@page{margin:8mm}body{margin:0;text-align:center}img{max-width:100%;height:auto}</style>" +
-    "<img id='out' />"
-  );
-  win.document.close();
-  const imgEl = win.document.getElementById("out");
-  imgEl.onload = () => win.print();
-  imgEl.src = dataUrl;
-};
-const A4_W = 794;
-const A4_H = 1123;
-const PAGE_GAP = 32;
-let pageCount = 1;
-
-drawBackground = function (ctx, vw, vh) {
-  ctx.fillStyle = "#e6ebf1";
-  ctx.fillRect(0, 0, vw, vh);
-
-  ctx.save();
-  ctx.translate(cam.x, cam.y);
-  ctx.scale(cam.z, cam.z);
-
-  const step = 28;
-  for (let p = 0; p < pageCount; p++) {
-    const py = p * (A4_H + PAGE_GAP);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, py, A4_W, A4_H);
-    ctx.strokeStyle = "#adb5bd";
-    ctx.lineWidth = 1.5 / cam.z;
-    ctx.strokeRect(0, py, A4_W, A4_H);
-
-    if (bg === "dotted") {
-      ctx.fillStyle = "#c9d1d9";
-      const r = Math.max(1.2, 1.5 / Math.sqrt(cam.z));
-      for (let x = step; x < A4_W; x += step) {
-        for (let y = py + step; y < py + A4_H; y += step) {
-          ctx.fillRect(x - r / 2, y - r / 2, r, r);
-        }
-      }
-    } else if (bg === "lined" || bg === "grid") {
-      ctx.strokeStyle = "#e6ebf1";
-      ctx.lineWidth = 1 / cam.z;
-      ctx.beginPath();
-      for (let y = py + step; y < py + A4_H; y += step) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(A4_W, y);
-      }
-      if (bg === "grid") {
-        for (let x = step; x < A4_W; x += step) {
-          ctx.moveTo(x, py);
-          ctx.lineTo(x, py + A4_H);
-        }
-      }
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-};
-
-const origSaveState = saveState;
-saveState = function () {
-  dbPut(STORE_STATE, "doc", { items, bg, dock, cam, pageCount }).catch(() => {});
-};
-
-dbGet(STORE_STATE, "doc").then((saved) => {
-  if (saved && saved.pageCount && saved.pageCount > 1) {
-    pageCount = saved.pageCount;
-    baseDirty = true;
-    scheduleRender();
-  }
-}).catch(() => {});
 document.getElementById("pdfBtn").onclick = async () => {
   const scaleEl = document.getElementById("pdfScaleSelect");
   const scale = scaleEl ? Number(scaleEl.value) || 2 : 2;
   const step = 28;
-  const pageUrls = new Array();
+  const rendered = new Array();
 
   for (let p = 0; p < pageCount; p++) {
     const py = p * (A4_H + PAGE_GAP);
@@ -1104,46 +973,19 @@ document.getElementById("pdfBtn").onclick = async () => {
       }
     }
     octx.restore();
-    pageUrls.push(off.toDataURL("image/png"));
+
+    const jpgBlob = await new Promise((res) => off.toBlob(res, "image/jpeg", 0.9));
+    const bytes = new Uint8Array(await jpgBlob.arrayBuffer());
+    rendered.push({ w: off.width, h: off.height, bytes });
   }
 
-  let printStyle = document.getElementById("printSheetStyle");
-  if (!printStyle) {
-    printStyle = document.createElement("style");
-    printStyle.id = "printSheetStyle";
-    printStyle.textContent =
-      "#printSheet{display:none}" +
-      "@media print{" +
-      "@page{size:A4 portrait;margin:0}" +
-      "html,body{margin:0;padding:0;height:auto;overflow:visible;background:#fff}" +
-      "#app,#focusBtn{display:none!important}" +
-      "#printSheet{display:block!important}" +
-      "#printSheet img{display:block;width:210mm;height:297mm;break-after:page;page-break-after:always}" +
-      "#printSheet img:last-child{break-after:auto;page-break-after:auto}" +
-      "}";
-    document.head.appendChild(printStyle);
-  }
-
-  let sheet = document.getElementById("printSheet");
-  if (sheet) sheet.remove();
-  sheet = document.createElement("div");
-  sheet.id = "printSheet";
-
-  for (const url of pageUrls) {
-    const img = document.createElement("img");
-    img.src = url;
-    sheet.appendChild(img);
-    if (img.decode) {
-      await img.decode().catch(() => {});
-    }
-  }
-  document.body.appendChild(sheet);
-
-  window.addEventListener("afterprint", () => {
-    const el = document.getElementById("printSheet");
-    if (el) el.remove();
-  }, { once: true });
-
-  window.print();
+  const pdfBlob = buildPdfFromJpegs(rendered);
+  const url = URL.createObjectURL(pdfBlob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "canvas-notes-a4.pdf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 };
-
