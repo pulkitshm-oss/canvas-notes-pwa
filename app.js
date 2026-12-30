@@ -933,4 +933,54 @@ window.addEventListener("resize", resizeCanvases);
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js");
 }
+document.getElementById("pdfBtn").onclick = () => {
+  if (!items.length) {
+    window.alert("Nothing on the canvas to export yet.");
+    return;
+  }
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const it of items) {
+    const bb = it.bbox || computeBBox(it);
+    if (bb.minX < minX) minX = bb.minX;
+    if (bb.minY < minY) minY = bb.minY;
+    if (bb.maxX > maxX) maxX = bb.maxX;
+    if (bb.maxY > maxY) maxY = bb.maxY;
+  }
+  const pad = 28;
+  const w = Math.max(100, Math.ceil(maxX - minX + pad * 2));
+  const h = Math.max(100, Math.ceil(maxY - minY + pad * 2));
+  const scale = Math.min(2, 2400 / Math.max(w, h));
+
+  const off = document.createElement("canvas");
+  off.width = Math.round(w * scale);
+  off.height = Math.round(h * scale);
+  const octx = off.getContext("2d");
+  octx.scale(scale, scale);
+  octx.fillStyle = "#ffffff";
+  octx.fillRect(0, 0, w, h);
+  octx.translate(-minX + pad, -minY + pad);
+
+  for (const it of items) {
+    if (it.type === "highlight") drawItem(octx, it);
+  }
+  for (const it of items) {
+    if (it.type !== "highlight") drawItem(octx, it);
+  }
+
+  const dataUrl = off.toDataURL("image/png");
+  const win = window.open("", "_blank");
+  if (!win) {
+    window.alert("Allow pop-ups for this app once to save as PDF.");
+    return;
+  }
+  win.document.write(
+    "<!doctype html><title>canvas-note</title>" +
+    "<style>@page{margin:8mm}body{margin:0;text-align:center}img{max-width:100%;height:auto}</style>" +
+    "<img id='out' />"
+  );
+  win.document.close();
+  const imgEl = win.document.getElementById("out");
+  imgEl.onload = () => win.print();
+  imgEl.src = dataUrl;
+};
 
