@@ -1235,9 +1235,10 @@ document.getElementById("layeredUndoBtn")?.addEventListener("click", () => {
   };
 
   const renderAllPages = () => {
-    root.innerHTML = "";
-    state.pages.forEach((page) => {
-      const wrap = document.createElement("div");
+  root.innerHTML = "";
+  root.style.display = state.pages.length ? "block" : "none";
+  state.pages.forEach((page, pageIndex) => {
+  const wrap = document.createElement("div");
       wrap.style.position = "relative";
       wrap.style.width = "100%";
       wrap.style.maxWidth = "794px";
