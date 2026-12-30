@@ -1,3 +1,45 @@
+const printDataUrls = async (pageUrls, title = "canvas-notes-a4") => {
+  if (!pageUrls || !pageUrls.length) {
+    window.alert("Nothing on the canvas to export yet.");
+    return;
+  }
+
+  const oldFrame = document.getElementById("pdfPrintFrame");
+  if (oldFrame) oldFrame.remove();
+
+  const frame = document.createElement("iframe");
+  frame.id = "pdfPrintFrame";
+  frame.style.position = "fixed";
+  frame.style.right = "0";
+  frame.style.bottom = "0";
+  frame.style.width = "0";
+  frame.style.height = "0";
+  frame.style.border = "0";
+  document.body.appendChild(frame);
+
+  const doc = frame.contentWindow.document;
+  doc.open();
+  doc.write(
+    `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>` +
+    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>" +
+    "</head><body></body></html>"
+  );
+  doc.close();
+
+  for (const url of pageUrls) {
+    const img = doc.createElement("img");
+    await new Promise((resolve) => {
+      img.onload = resolve;
+      img.onerror = resolve;
+      img.src = url;
+      doc.body.appendChild(img);
+    });
+  }
+
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
+};
+
 const DB_NAME = "canvas_notes_db_v1";
 const STORE_STATE = "state";
 const STORE_BLOBS = "blobs";
