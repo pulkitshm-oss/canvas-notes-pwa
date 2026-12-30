@@ -1150,7 +1150,6 @@ document.getElementById("pdfBtn").onclick = () => {
     img.src = url;
     win.document.body.appendChild(img);
   });
-};
 
 (() => {
   const root = document.getElementById("layeredPagesRoot");
