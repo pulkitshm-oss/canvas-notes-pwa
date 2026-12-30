@@ -1045,17 +1045,6 @@ dbGet(STORE_STATE, "doc").then((saved) => {
     scheduleRender();
   }
 }).catch(() => {});
-
-document.getElementById("addPageBtn").onclick = () => {
-  pageCount += 1;
-  const targetY = (pageCount - 1) * (A4_H + PAGE_GAP);
-  cam.x = Math.max(16, (stage.clientWidth - A4_W * cam.z) / 2);
-  cam.y = 20 - targetY * cam.z;
-  baseDirty = true;
-  activeDirty = true;
-  saveState();
-  scheduleRender();
-};
 document.getElementById("pdfBtn").onclick = async () => {
   const scaleEl = document.getElementById("pdfScaleSelect");
   const scale = scaleEl ? Number(scaleEl.value) || 2 : 2;
@@ -1118,38 +1107,43 @@ document.getElementById("pdfBtn").onclick = async () => {
     pageUrls.push(off.toDataURL("image/png"));
   }
 
-  const oldFrame = document.getElementById("printFrame");
-  if (oldFrame) oldFrame.remove();
+  let printStyle = document.getElementById("printSheetStyle");
+  if (!printStyle) {
+    printStyle = document.createElement("style");
+    printStyle.id = "printSheetStyle";
+    printStyle.textContent =
+      "#printSheet{display:none}" +
+      "@media print{" +
+      "@page{size:A4 portrait;margin:0}" +
+      "html,body{margin:0;padding:0;height:auto;overflow:visible;background:#fff}" +
+      "#app,#focusBtn{display:none!important}" +
+      "#printSheet{display:block!important}" +
+      "#printSheet img{display:block;width:210mm;height:297mm;break-after:page;page-break-after:always}" +
+      "#printSheet img:last-child{break-after:auto;page-break-after:auto}" +
+      "}";
+    document.head.appendChild(printStyle);
+  }
 
-  const frame = document.createElement("iframe");
-  frame.id = "printFrame";
-  frame.style.position = "fixed";
-  frame.style.right = "0";
-  frame.style.bottom = "0";
-  frame.style.width = "0";
-  frame.style.height = "0";
-  frame.style.border = "0";
-  document.body.appendChild(frame);
-
-  const fdoc = frame.contentDocument || frame.contentWindow.document;
-  fdoc.open();
-  fdoc.write(
-    "<!doctype html><html><head><title>canvas-notes-a4</title>" +
-    "<style>@page{size:A4 portrait;margin:0}body{margin:0}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>" +
-    "</head><body></body></html>"
-  );
-  fdoc.close();
+  let sheet = document.getElementById("printSheet");
+  if (sheet) sheet.remove();
+  sheet = document.createElement("div");
+  sheet.id = "printSheet";
 
   for (const url of pageUrls) {
-    const img = fdoc.createElement("img");
+    const img = document.createElement("img");
     img.src = url;
-    fdoc.body.appendChild(img);
+    sheet.appendChild(img);
     if (img.decode) {
       await img.decode().catch(() => {});
     }
   }
+  document.body.appendChild(sheet);
 
-  frame.contentWindow.focus();
-  frame.contentWindow.print();
+  window.addEventListener("afterprint", () => {
+    const el = document.getElementById("printSheet");
+    if (el) el.remove();
+  }, { once: true });
+
+  window.print();
 };
 
