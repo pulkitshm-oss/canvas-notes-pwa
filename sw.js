@@ -1,5 +1,5 @@
 const CACHE = "canvas-notes-v8";
-const ASSETS = Array.of("./", "./index.html", "./app.js", "./manifest.json", "./icon.svg");
+const ASSETS = ["./", "./index.html", "./app.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)));
